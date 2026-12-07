@@ -1,0 +1,72 @@
+# docker-compose.secure.yml — 最小权限部署模板
+#
+# 与官方/社区推荐的配置的关键差异:
+#   privileged: true      ->  cap_add: [SYS_ADMIN]        （chroot 只需要 SYS_ADMIN）
+#   network_mode: host    ->  ports 绑定 127.0.0.1        （不暴露到 LAN）
+#   :latest               ->  固定 digest                 （防 tag 被覆盖）
+#   XL_PREVENT_UPDATE 默认 false -> true                  （阻断运行时远程拉取）
+#
+# 使用:
+#   cp docker-compose.secure.yml docker-compose.yml
+#   修改下面标注 <-- 修改 的路径
+#   docker compose up -d
+#
+# 固定 digest 的方法:
+#   docker inspect xunlei-hardened:v3.20.2 --format '{{index .RepoDigests 0}}'
+#   # 输出形如 xunlei-hardened@sha256:abc123...，粘贴到 image: 处
+
+services:
+  xunlei:
+    container_name: xunlei
+    # <-- 替换为你的镜像，务必带 digest
+    # image: xunlei-hardened:v3.20.2
+    image: xunlei-hardened@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    restart: unless-stopped
+
+    hostname: nas
+
+    # chroot 需要 SYS_ADMIN；不要用 privileged: true
+    cap_add:
+      - SYS_ADMIN
+    # 若运行时报 chroot 相关权限错误，再逐个补充，不要直接上 privileged
+    security_opt:
+      - no-new-privileges:true
+
+    # 只监听回环；需要 LAN 访问时改成 "192.168.x.x:2345:2345" 并配合防火墙
+    ports:
+      - "127.0.0.1:2345:2345"
+
+    environment:
+      XL_DASHBOARD_PORT: "2345"
+      XL_DIR_DOWNLOAD: /xunlei/downloads
+      XL_DIR_DATA: /xunlei/data
+      # 阻止运行时自更新。注意上游默认即为 true，这里显式写出以防上游改默认值。
+      XL_PREVENT_UPDATE: "true"
+      # 运行身份：强烈建议用非 root。请先确认目标目录属主一致。
+      XL_UID: "1000"
+      XL_GID: "1000"
+      XL_DEBUG: "false"
+
+    volumes:
+      # <-- 修改为你的实际路径
+      - /data/appdata/xunlei:/xunlei/data
+      - /data/downloads:/xunlei/downloads
+      # 可选：SPK 缓存目录（避免每次重建都重新下载）
+      # - /data/appdata/xunlei/cache:/xunlei/var/packages/pan-xunlei-com
+
+    # 资源与安全限制
+    read_only: false
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 3 -O /dev/null http://127.0.0.1:2345/ || exit 1"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s

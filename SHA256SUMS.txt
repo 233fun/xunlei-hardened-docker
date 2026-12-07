@@ -1,0 +1,16 @@
+# SHA256 校验清单
+# v1.0.0 / 2026-12-07
+#
+# 前 1 项为本仓库 Release 分发的镜像归档，可用 `sha256sum -c SHA256SUMS.txt` 校验。
+# 其余 4 项为迅雷官方原生包（fnOS 应用中心 xunlei v1.0.3）样本哈希，
+# 本仓库不分发这些二进制，仅提供哈希供读者自行获取后比对。
+# 对应证据与核验结论见 docs/native-app-verification.md。
+
+41e86e06d9c09ed615d0fd3bf5df142c3dcb8935a472bac0a72ea7a9e0afbaa7  xunlei-final-3.23.7.tar.gz
+
+# ---- 以下文件不在本仓库内，仅供比对 ----
+14c5f3dcc1f2610f8af98fd438157002062bec4b5c2c6b695be08902a751ca06  xunlei-pan-cli.3.23.5.amd64
+e611c42de219b49f9a43fb57167ceac81934502071099a749cabeab1c83b9188  xunlei-pan-cli-launcher.amd64
+a726e217dea68ed5a65d5fd47b4e1b04d0fac48711a98e5eb9a22dddf4ea5ae1  service_manager
+244eccfe28d15ffe0d2740d51f05193d7f7d597a64d149b57808030e37240be6  ui/index.cgi
+（内容由AI生成，仅供参考）

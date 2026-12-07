@@ -1,0 +1,69 @@
+# docker-compose.yml — 开箱即用部署模板（默认推荐）
+#
+# 与 docker-compose.secure.yml 的区别：
+#   本文件面向"拉起来就能用"，image 直接指向本仓库 Release 提供的干净镜像；
+#   secure 版面向"我要自己固定 digest、按最小权限逐项收紧"。
+#
+# 使用三��：
+#   1) sha256sum -c SHA256SUMS.txt && docker load < xunlei-final-3.23.7.tar.gz
+#   2) 改下面标注 <-- 修改 的两个宿主机路径
+#   3) docker compose up -d
+#
+# 访问 http://127.0.0.1:2345/
+#
+# ⚠️ 安全提醒：不要改成 privileged: true + network_mode: host。
+#    本次投毒事件的载荷一旦落地，这套组合等同直接交出宿主机 root。
+#    部署后请用 ./scripts/audit-image.sh xunlei-final:3.23.7 --deep 自检一次。
+
+services:
+  xunlei:
+    container_name: xunlei
+    # 来自本仓库 Release（平坦化重建的干净单层镜像）。若已自行构建，换成 xunlei-hardened:<ref>
+    image: xunlei-final:3.23.7
+    restart: unless-stopped
+
+    hostname: nas
+
+    # chroot 只需要 SYS_ADMIN；不要用 privileged: true
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - no-new-privileges:true
+
+    # 只监听回环。需要局域网访问时改成 "192.168.1.x:2345:2345" 并配合防火墙
+    ports:
+      - "127.0.0.1:2345:2345"
+
+    environment:
+      XL_DASHBOARD_PORT: "2345"
+      XL_DIR_DOWNLOAD: /xunlei/downloads
+      XL_DIR_DATA: /xunlei/data
+      # 阻断运行时自更新（上游默认即为 true，这里显式写出以防上游改默认值）
+      XL_PREVENT_UPDATE: "true"
+      # 建议非 root 运行，先确认目标目录属主一致
+      XL_UID: "1000"
+      XL_GID: "1000"
+      XL_DEBUG: "false"
+
+    volumes:
+      # <-- 修改为你的实际路径
+      - /data/appdata/xunlei:/xunlei/data
+      - /data/downloads:/xunlei/downloads
+      # 可选：SPK 缓存，避免每次重建都重新下载
+      # - /data/appdata/xunlei/cache:/xunlei/var/packages/pan-xunlei-com
+
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 3 -O /dev/null http://127.0.0.1:2345/ || exit 1"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s

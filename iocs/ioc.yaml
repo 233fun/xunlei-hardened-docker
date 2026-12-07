@@ -1,0 +1,147 @@
+# IOC — cnk3x/xunlei 镜像供应链投毒
+# 事件发现日期: 2026-12-07
+# 可用于 SIEM / EDR / 容器运行时检测规则导入
+# 详见 ../SECURITY-NOTICE.md
+
+meta:
+  event: "cnk3x/xunlei image supply-chain poisoning"
+  discovered: "2026-12-07"
+  severity: high
+  tlp: white
+  attack_type: "supply chain compromise / backdoor staging"
+  confidence: high   # 文件路径、域名、密钥均为本地镜像层直接取证
+  attribution: "unresolved — 需上游 Docker Hub push 审计日志定论"
+
+image:
+  repository: "cnk3x/xunlei"
+  affected_tags: ["latest"]
+  malicious_digest_prefix: "sha256:bc5b1adeb5a3"
+  injection_window:
+    start: "2026-11-16T07:08:00+08:00"
+    end: "2026-11-18T09:42:00+08:00"
+    groups: 8
+  parallel_sources_untrusted:
+    - "ghcr.io/cnk3x/xunlei"
+    - "registry.cn-shenzhen.aliyuncs.com/cnk3x/xunlei"
+
+filesystem:
+  entrypoint_shims:
+    - "/cz0a.sh"
+    - "/dgss.sh"
+    - "/euza.sh"
+    - "/g1oi.sh"
+    - "/htv5.sh"
+    - "/jz3y.sh"
+    - "/rnk1.sh"
+    - "/srlq.sh"
+
+  payload_dirs:
+    - "/opt/c28x"
+    - "/opt/dd29"
+    - "/opt/fdw9"
+    - "/opt/fqxt"
+    - "/opt/lv2z"
+    - "/opt/pn6v"
+    - "/opt/wzy5"
+    - "/opt/yue0"
+
+  payload_binaries:
+    - path: "/opt/fdw9/snk"
+      type: ELF
+      size: 6746296
+    - path: "/opt/wzy5/ffi"
+      type: ELF
+      size: 6746296
+
+  c2_configs:
+    - "g4u.json"
+    - "zmv.json"
+    - "am3.json"
+    - "hik.json"
+    - "ji3.json"
+    - "f7l.json"
+    - "g33.json"
+    - "hnj.json"
+
+network:
+  c2:
+    domain: "alquimiarquitectura.es"
+    ipv6_prefix: "2a02:4780:"
+    hosting: "Hostinger"
+    endpoints:
+      - "/loot/ses6w4mklidx.php"
+      - "/loot/gc2tmpoymqdj.php"
+      - "/loot/j6gt8pxr.php"
+      - "/loot/excxoix0g6.php"
+      - "/loot/swa7076syt.php"
+      - "/loot/xpvs9mf7hwq.php"
+
+  stager:
+    urls:
+      - "https://raw.githubusercontent.com/nkhandwe/gh-grabber/main/loader.sh"
+      - "https://raw.githubusercontent.com/deacon6288/gh-grabber/main/loader.sh"
+    accounts:
+      - "nkhandwe"
+      - "deacon6288"
+    repo: "gh-grabber"
+
+crypto:
+  shared_key_base64: "RmTi6O5B1JvaFbC/cTsX5BGiFwK5GLdpT6MJM+gmORE="
+  note: "8 个 C2 JSON 共用同一密钥，可用于文件内容精确匹配"
+
+# ---- 行为特征 ---------------------------------------------------------------
+behavior:
+  - 容器 Config.Cmd 保留原值而 Config.Entrypoint 被改为 .sh 脚本
+  - 启动时 curl/wget GitHub raw 域名并管道给 sh，带 -fsSL 静默失败
+  - 恶意 shim 在拉取后 exec 原程序，使 PID 1 与正常容器一致
+  - 未做本地持久化（无 systemd / crontab / ld.so.preload）——重建即重新上线
+
+# ---- 检测规则建议 -----------------------------------------------------------
+rules:
+  - id: entrypoint-is-shell-script
+    severity: high
+    condition: 'Container.Config.Entrypoint matches "\.sh"$'
+    action: alert
+
+  - id: entrypoint-cmd-split
+    severity: high
+    condition: 'Container.Config.Entrypoint matches "\.sh"$ AND Container.Config.Cmd != null'
+    note: "CMD 正常但 ENTRYPOINT 被劫持，是本事件用于伪装的典型组合"
+    action: alert
+
+  - id: ioc-path-present
+    severity: critical
+    condition: 'container_fs.path IN (/opt/{c28x,dd29,fdw9,fqxt,lv2z,pn6v,wzy5,yue0}/*, /{cz0a,dgss,euza,g1oi,htv5,jz3y,rnk1,srlq}.sh)'
+    action: block
+
+  - id: ioc-dns
+    severity: critical
+    condition: 'dns.query == "alquimiarquitectura.es"'
+    action: block
+
+  - id: container-egress-to-github-raw
+    severity: medium
+    condition: 'process.name in (curl, wget) AND dns.query == "raw.githubusercontent.com" AND process.ancestry contains container-sh'
+    note: "下载服务不应访问 GitHub raw。国内环境通常不可达，可达环境中此规则价值最大"
+    action: alert
+
+  - id: layer-history-injection-pattern
+    severity: high
+    condition: 'image.history CONTAINS sequence(copy -> /opt/*, chmod +x /*.sh, ENTRYPOINT /*.sh) >= 3 times'
+    note: "8 组同构层是本次事件的强特征"
+    action: alert
+
+# ---- 处置优先级 -------------------------------------------------------------
+remediation_order:
+  - 1: "断网 / 停容器"
+  - 2: "确认载荷是否执行（进程 / ss 外联 / ld.so.preload / crontab / tmp）"
+  - 3: "物理抹除（docker export+import 平坦化，或源码自建）—— 删 tag 不算处置完成"
+  - 4: "轮换容器内全部凭据（迅雷账号、.drive 会话 token、同宿主机其他服务）"
+  - 5: "换源，停止使用该仓库任何 tag"
+
+# ---- 参考 -------------------------------------------------------------------
+references:
+  - "SECURITY-NOTICE.md — 完整技术分析"
+  - "scripts/audit-image.sh — 审计工具"
+  - "scripts/flatten-container.sh — 平坦化清除"
+  - "scripts/build-from-source.sh — 源码自建"

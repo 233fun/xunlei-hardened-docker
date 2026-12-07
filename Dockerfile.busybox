@@ -1,0 +1,65 @@
+# Dockerfile.busybox — 备用构建定义（上游 Dockerfile 不可用时使用）
+#
+# ⚠️ 本文件派生自 cnk3x/xunlei main 分支的 Dockerfile（MIT License, Copyright (c) cnk3x）。
+#    保留原始结构以便核对，仅调整了注释。分发本文件需保留此声明。
+#
+# 适用场景: 上游仓库的 Dockerfile 缺失或不可用，而你已有编译好的 xlp 启动器。
+#           正常情况请优先使用上游自带的 Dockerfile（scripts/build-from-source.sh 会自动使用）。
+#
+# 使用前提: 需要预置 artifacts/xlp-<TARGETARCH> 二进制。
+#   例:
+#     GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' \
+#       -o artifacts/xlp-amd64 ./cmd/xlp
+#     docker build -f Dockerfile.busybox \
+#       --build-arg TARGETARCH=amd64 -t xunlei-hardened:local .
+#
+# 构建后务必自检:
+#     ./scripts/audit-image.sh xunlei-hardened:local --deep
+
+# ---- 阶段 0: 准备 rootfs（SSL 证书、时区、动态库） ----------------------------
+FROM --platform=${TARGETARCH} ubuntu:focal AS rootfs-builder
+ARG TARGETARCH
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+ && apt-get install --no-install-recommends -y ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /rootfs/etc/ssl/certs /rootfs/lib \
+ && find /usr/lib -name libdl.so.2 -o -name libgcc_s.so.1 -o -name libstdc++.so.6 -exec cp -Lr {} /rootfs/lib/ \; \
+ && cp -Lr /usr/share/zoneinfo/Asia/Chongqing /rootfs/etc/localtime \
+ && echo "Asia/Chongqing" > /rootfs/etc/timezone \
+ && cp -Lr --parents /etc/ssl/certs/ca-certificates.crt /rootfs/
+
+COPY artifacts/xlp-${TARGETARCH} /rootfs/xlp
+RUN chmod +x /rootfs/xlp
+
+# ---- 阶段 1: 最终镜像（busybox，约 6MB） --------------------------------------
+FROM --platform=${TARGETARCH} busybox:1.37
+ARG TARGETARCH
+
+LABEL org.opencontainers.image.authors="cnk3x" \
+      org.opencontainers.image.source="https://github.com/cnk3x/xunlei" \
+      org.opencontainers.image.description="迅雷远程下载服务（非官方，源码自建）" \
+      org.opencontainers.image.licenses="MIT"
+
+COPY --from=rootfs-builder /rootfs /
+
+# 注意: 原版此处为多个 ENV，这里显式使用 -e 部署时覆盖更安全
+ENV XL_DASHBOARD_PORT=2345 \
+    XL_DASHBOARD_IP= \
+    XL_DASHBOARD_USERNAME= \
+    XL_DIR_DOWNLOAD=/xunlei/downloads \
+    XL_DIR_DATA=/xunlei/data \
+    XL_PREVENT_UPDATE=true \
+    XL_UID= \
+    XL_GID= \
+    XL_DEBUG= \
+    XL_SPK_URL=
+
+VOLUME ["/xunlei/data", "/xunlei/var/packages/pan-xunlei-com"]
+EXPOSE 2345
+
+# 上游为 CMD ["/xlp"]。这里显式声明 ENTRYPOINT，便于审计时一眼看出是否被改。
+# 任何形如 /xxxx.sh 的 ENTRYPOINT 都应被视为异常。
+ENTRYPOINT ["/xlp"]
+CMD []
