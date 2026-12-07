@@ -1,13 +1,3 @@
----
-AIGC:
-    Label: "1"
-    ContentProducer: 001191440300708461136T1XGW3
-    ProduceID: dfda5c09b5c8ad94fc446b3f10ddd3c3_fbae526df23f11f1ba5f525400ffa3eb
-    ReservedCode1: 35TTnHOxkur+l8YC+oYxNhHzaP9/pTZ5OlNG4Mw8JLmqACZfm98x9rZXD0B/cXfnq259xufyxGk57LlUtBGaOjYufbCJbDX60Jr6esHwKH3gItUzb1vko+OLTcrdejSOdcmeLCRtndq9bV8x51RB2+zk1irm8VPGcDgJQr0kAo84rEbTKVU4lifJvxU=
-    ContentPropagator: 001191440300708461136T1XGW3
-    PropagateID: dfda5c09b5c8ad94fc446b3f10ddd3c3_fbae526df23f11f1ba5f525400ffa3eb
-    ReservedCode2: 35TTnHOxkur+l8YC+oYxNhHzaP9/pTZ5OlNG4Mw8JLmqACZfm98x9rZXD0B/cXfnq259xufyxGk57LlUtBGaOjYufbCJbDX60Jr6esHwKH3gItUzb1vko+OLTcrdejSOdcmeLCRtndq9bV8x51RB2+zk1irm8VPGcDgJQr0kAo84rEbTKVU4lifJvxU=
----
 
 # v1.0.0 发布说明
 
