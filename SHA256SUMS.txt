@@ -1,14 +1,18 @@
 # SHA256 校验清单
-# v1.0.0 / 2026-12-07
+# v4.0.0 / 2026-12-08
 #
-# 前 1 项为本仓库 Release 分发的镜像归档，可用 `sha256sum -c SHA256SUMS.txt` 校验。
-# 其余 4 项为迅雷官方原生包（fnOS 应用中心 xunlei v1.0.3）样本哈希，
-# 本仓库不分发这些二进制，仅提供哈希供读者自行获取后比对。
-# 对应证据与核验结论见 docs/native-app-verification.md。
+# 首 2 项为当前 Release（v4.0.0）资产，可用 `sha256sum -c SHA256SUMS.txt --ignore-missing` 校验。
+# 其后 1 项为历史 Release（v1.0.0）资产，仅留档核对。
+# 末尾 4 项为迅雷官方原生包（飞牛应用中心 xunlei v1.0.3）样本哈希，不在本仓库分发，仅供比对；
+# 对应证据与样本线索见 docs/native-app-verification.md。
 
+3373d0e2306f1c35c94eb3be2dbffb60084a58c4f40e56fc1835fc0c5b06fa2f  xunlei-hardened-4.0.0-jammy.tar.gz
+1a2f4ab4c6a1727e47960fcb23b173176945ada7cbc653219cb4dfb5dcd4c650  xunlei-hardened-4.0.0-jammy-buildfiles.tar.gz
+
+# ---- 历史 Release 资产（v1.0.0，仅留档）----
 41e86e06d9c09ed615d0fd3bf5df142c3dcb8935a472bac0a72ea7a9e0afbaa7  xunlei-final-3.23.7.tar.gz
 
-# ---- 以下文件不在本仓库内，仅供比对 ----
+# ---- 以下为官方样本不在本仓库内，仅供比对 ----
 14c5f3dcc1f2610f8af98fd438157002062bec4b5c2c6b695be08902a751ca06  xunlei-pan-cli.3.23.5.amd64
 e611c42de219b49f9a43fb57167ceac81934502071099a749cabeab1c83b9188  xunlei-pan-cli-launcher.amd64
 a726e217dea68ed5a65d5fd47b4e1b04d0fac48711a98e5eb9a22dddf4ea5ae1  service_manager

@@ -38,7 +38,7 @@
 
 ```bash
 # 1) 校验并加载干净镜像（来源见 §6）
-sha256sum -c SHA256SUMS.txt && docker load < xunlei-final-3.23.7.tar.gz
+sha256sum -c SHA256SUMS.txt --ignore-missing && docker load < xunlei-hardened-4.0.0-jammy.tar.gz
 
 # 2) 改 docker-compose.yml 里标了 <-- 修改 的两个宿主机路径
 vi docker-compose.yml
@@ -148,7 +148,7 @@ docker load < xunlei-hardened.tar.gz
 ./scripts/flatten-container.sh xunlei \
   --compose /data/appdata/xunlei/docker-compose.yml \
   --health-url http://127.0.0.1:2345/ \
-  --new-image xunlei-final:3.23.7
+  --new-image xunlei-hardened:4.0.0-jammy
 ```
 
 脚本做的事：
@@ -184,7 +184,7 @@ docker compose -f docker-compose.strict.yml up -d
 已经在用根目录 `docker-compose.yml` 的，不用换文件，直接把它的 `image:` 改成 digest 即可：
 
 ```bash
-docker inspect xunlei-final:3.23.7 --format '{{index .RepoDigests 0}}'
+docker inspect xunlei-hardened:4.0.0-jammy --format '{{index .RepoDigests 0}}'  # 需先把镜像推到你自己的 registry
 ```
 
 | 项 | 常见配法 | 本模板 | 为什么 |
@@ -210,27 +210,38 @@ docker inspect xunlei-final:3.23.7 --format '{{index .RepoDigests 0}}'
 
 ## 6. 预构建镜像（Release 资产）
 
-不想自己构建，只想尽快跑上一个已核验干净的镜像？直接用本仓库 Release 里的 `xunlei-final-3.23.7.tar.gz`。
+不想自己构建，只想尽快跑上一个可核验的镜像？直接用本仓库 Release 里的 `xunlei-hardened-4.0.0-jammy.tar.gz`（当前版本 v4.0.0）。
 
 ```bash
-sha256sum -c SHA256SUMS.txt          # 先校验，再加载
-docker load < xunlei-final-3.23.7.tar.gz
-docker image inspect xunlei-final:3.23.7 --format '{{.Id}} {{.Os}}/{{.Architecture}}'
+sha256sum -c SHA256SUMS.txt --ignore-missing   # 先校验，再加载
+docker load < xunlei-hardened-4.0.0-jammy.tar.gz
+docker image inspect xunlei-hardened:4.0.0-jammy --format '{{.Id}} {{.Os}}/{{.Architecture}}'
 ```
 
 | 项 | 值 |
 |---|---|
-| 文件 | `xunlei-final-3.23.7.tar.gz`（约 90 MB，GitHub 单文件上限 100 MB） |
-| SHA256 | `41e86e06d9c09ed615d0fd3bf5df142c3dcb8935a472bac0a72ea7a9e0afbaa7` |
-| 镜像 | `xunlei-final:3.23.7`，单层（flatten），`linux/amd64` |
-| 生成方式 | 由已投毒的 `cnk3x/xunlei` 运行容器经 `scripts/flatten-container.sh` 平坦化重建 |
-| 生成时间 | 2026-12-07 16:01 |
+| 镜像包 | `xunlei-hardened-4.0.0-jammy.tar.gz`（6,362,225 B，压缩约 6.1 MB，展开约 21.1 MB） |
+| 构建档案 | `xunlei-hardened-4.0.0-jammy-buildfiles.tar.gz`（3,156,548 B，含 `Dockerfile.jammy` 与构建上下文） |
+| SHA256 | `3373d0e2306f1c35c94eb3be2dbffb60084a58c4f40e56fc1835fc0c5b06fa2f` |
+| 镜像 | `xunlei-hardened:4.0.0-jammy`，`linux/amd64` |
+| 镜像 ID | `sha256:aec538ede66f7600e6d9ab6af7ea454f1724f4240f230b3114d096bdc9c04dca` |
+| 组成 | xlp daemon 4.0.0（编译版）＋ `ubuntu:jammy` rootfs |
+| 生成时间 | 2026-12-08 12:23 |
+
+相对 v1.0.0 分发内容的变化：
+
+- daemon 由 xlp 3.23.x 升到 **xlp 4.0.0**（上游 `cnk3x/xunlei` HEAD `9dbd5bb`，`const Version="4.0.0"`）
+- rootfs 由 busybox 换为 **`ubuntu:jammy`**，自带 glibc、CA 证书与时区
+- **不再内嵌 SPK**，改为启动时从迅雷官方源拉取最新包；实测稳定在 pan-cli 3.23.5，重启不回退（v1.0.0 反复回退 3.21.0 的根因正是内嵌旧 SPK 覆盖）
+- 压缩体积由约 90 MB 降到约 6.1 MB
 
 必须说清的三点：
 
-1. **它干净，但不是"官方版"**。恶意层已在平坦化过程中被物理消除（`docker export` 只导当前文件系统视图），但镜像内的迅雷程序本体仍是第三方封装产物，版权归原权利人。本仓库提供它仅用于安全研究与应急恢复，请支持正版。
-2. **可追溯性弱于源码自建**。来源是"已清理的可疑容器"，不是"从上游源码编译"。对供应链证明有硬要求，请走 [§2](#2-方案-b源码自建可信根)。
-3. **加载后再自检一次**。用 [§1](#1-审计先做这个) 对 `xunlei-final:3.23.7` 跑 `--deep`，确认无残留再投入生产。
+1. **它是自建产物，不是"官方版"**。镜像层内容对应 `-buildfiles` 包里的 `Dockerfile.jammy` 构建结果，但镜像内的迅雷程序本体是官方源下发的第三方二进制，版权归原权利人。本仓库提供它仅用于安全研究与应急恢复，请支持正版。
+2. **可追溯性来自构建档案**。v1.0.0 是对可疑容器 `docker export` 平坦化重建；v4.0.0 改为从自有 Dockerfile 构建，上游 commit 记在 RELEASE-NOTES，可用 `-buildfiles` 包复现并比对镜像 ID。
+3. **加载后再自检一次**。用 [§1](#1-审计先做这个) 对 `xunlei-hardened:4.0.0-jammy` 跑 `--deep`，确认无残留再投入生产。
+
+**关于运行时版本**：容器首次启动会从官方 SPK 拉取 pan-cli，落到持久目录 `/xunlei/data/.drive/bin/`，版本由上游包决定，本镜像不固定。
 
 **关于迅雷官方原生包**：本仓库**不包含、不再分发**任何迅雷官方二进制（`xunlei-pan-cli.*`、`service_manager`、`index.cgi` 等）。需要比对官方本体是否干净，请自行从飞牛应用中心获取，再用 [docs/native-app-verification.md](docs/native-app-verification.md) 里的 SHA256 与证据链逐项核对。
 
@@ -249,6 +260,7 @@ docker image inspect xunlei-final:3.23.7 --format '{{.Id}} {{.Os}}/{{.Architectu
 ├── docker-compose.secure.yml        最小权限部署模板（§4，要求固定 digest）
 ├── SHA256SUMS.txt                   Release 资产与官方样本的哈希清单
 ├── RELEASE-NOTES-v1.0.0.md          v1.0.0 发布说明
+├── RELEASE-NOTES-v4.0.0.md          v4.0.0 发布说明（当前版本）
 ├── docs/
 │   ├── PUBLIC-WRITEUP.md            面向社区发布的公开报告（可直接转载）
 │   ├── technical-trace.md           投毒溯源全记录：恶意层结构、shim、ELF、C2 配置

@@ -5,7 +5,7 @@
 #   secure 版面向"我要自己固定 digest、按最小权限逐项收紧"。
 #
 # 使用三��：
-#   1) sha256sum -c SHA256SUMS.txt && docker load < xunlei-final-3.23.7.tar.gz
+#   1) sha256sum -c SHA256SUMS.txt --ignore-missing && docker load < xunlei-hardened-4.0.0-jammy.tar.gz
 #   2) 改下面标注 <-- 修改 的两个宿主机路径
 #   3) docker compose up -d
 #
@@ -13,13 +13,13 @@
 #
 # ⚠️ 安全提醒：不要改成 privileged: true + network_mode: host。
 #    本次投毒事件的载荷一旦落地，这套组合等同直接交出宿主机 root。
-#    部署后请用 ./scripts/audit-image.sh xunlei-final:3.23.7 --deep 自检一次。
+#    部署后请用 ./scripts/audit-image.sh xunlei-hardened:4.0.0-jammy --deep 自检一次。
 
 services:
   xunlei:
     container_name: xunlei
-    # 来自本仓库 Release（平坦化重建的干净单层镜像）。若已自行构建，换成 xunlei-hardened:<ref>
-    image: xunlei-final:3.23.7
+    # 来自本仓库 Release v4.0.0（xlp 4.0.0 + ubuntu:jammy 自建）。若已自行构建，换成 xunlei-hardened:<ref>
+    image: xunlei-hardened:4.0.0-jammy
     restart: unless-stopped
 
     hostname: nas
