@@ -4,7 +4,7 @@
 # 首 2 项为当前 Release（v4.0.0）资产，可用 `sha256sum -c SHA256SUMS.txt --ignore-missing` 校验。
 # 其后 1 项为历史 Release（v1.0.0）资产，仅留档核对。
 # 末尾 4 项为迅雷官方原生包（飞牛应用中心 xunlei v1.0.3）样本哈希，不在本仓库分发，仅供比对；
-# 对应证据与样本线索见 docs/native-app-verification.md。
+# 样本哈希仅留档供比对；官方包请自行从飞牛应用中心获取。
 
 3373d0e2306f1c35c94eb3be2dbffb60084a58c4f40e56fc1835fc0c5b06fa2f  xunlei-hardened-4.0.0-jammy.tar.gz
 1a2f4ab4c6a1727e47960fcb23b173176945ada7cbc653219cb4dfb5dcd4c650  xunlei-hardened-4.0.0-jammy-buildfiles.tar.gz

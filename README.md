@@ -10,7 +10,6 @@
 
 - 完整事件报告：[SECURITY-NOTICE.md](SECURITY-NOTICE.md)
 - 投毒溯源全记录：[docs/technical-trace.md](docs/technical-trace.md)
-- 迅雷本体核验：[docs/native-app-verification.md](docs/native-app-verification.md)
 - 机器可读 IOC：[iocs/ioc.yaml](iocs/ioc.yaml)
 - 预构建干净镜像（Release）：见 [§6](#6-预构建镜像release-资产) 与 `SHA256SUMS.txt`
 
@@ -243,7 +242,7 @@ docker image inspect xunlei-hardened:4.0.0-jammy --format '{{.Id}} {{.Os}}/{{.Ar
 
 **关于运行时版本**：容器首次启动会从官方 SPK 拉取 pan-cli，落到持久目录 `/xunlei/data/.drive/bin/`，版本由上游包决定，本镜像不固定。
 
-**关于迅雷官方原生包**：本仓库**不包含、不再分发**任何迅雷官方二进制（`xunlei-pan-cli.*`、`service_manager`、`index.cgi` 等）。需要比对官方本体是否干净，请自行从飞牛应用中心获取，再用 [docs/native-app-verification.md](docs/native-app-verification.md) 里的 SHA256 与证据链逐项核对。
+**关于迅雷官方原生包**：本仓库**不包含、不再分发**任何迅雷官方二进制（`xunlei-pan-cli.*`、`service_manager`、`index.cgi` 等）。需要比对官方本体是否干净，请自行从飞牛应用中心获取官方包，并在本地计算 SHA256 与本文件末尾的样本哈希逐项核对。
 
 ---
 
@@ -263,8 +262,7 @@ docker image inspect xunlei-hardened:4.0.0-jammy --format '{{.Id}} {{.Os}}/{{.Ar
 ├── RELEASE-NOTES-v4.0.0.md          v4.0.0 发布说明（当前版本）
 ├── docs/
 │   ├── PUBLIC-WRITEUP.md            面向社区发布的公开报告（可直接转载）
-│   ├── technical-trace.md           投毒溯源全记录：恶意层结构、shim、ELF、C2 配置
-│   └── native-app-verification.md   迅雷本体（飞牛 .fpk）核验结论与样本哈希
+│   └── technical-trace.md           投毒溯源全记录：恶意层结构、shim、ELF、C2 配置
 ├── iocs/
 │   └── ioc.yaml                     机器可读 IOC + 检测规则建议
 └── scripts/
